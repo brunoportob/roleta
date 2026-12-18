@@ -3,9 +3,35 @@
 Todas as mudanças notáveis deste projeto.
 
 ## [Unreleased]
+### Novo visual e efeitos
+- Tema escuro "game show" com glassmorphism, fundo com blobs animados e gradientes (paletas estilo Coolors/uiGradients).
+- Fontes Outfit e Lilita One (Google Fonts, OFL) e ícones Lucide (ISC), todos embutidos no app — continua 100% offline.
+- Roleta com aro dourado, lâmpadas piscando (fazem "chase" durante o giro), pinos nas divisórias e ponteiro que balança a cada segmento.
+- Giro animado por frame, com som de tique, fanfarra de vitória e som de "não foi dessa vez" (WebAudio, botão para silenciar).
+- Resultado em modal animado com "Girar de novo"; confete em canvas para prêmios e chuva + tremida para "Não foi dessa vez".
+- Lista de itens com cor do segmento, stepper −/+ de quantidade, renomear direto no campo e exclusão em dois cliques (sem `confirm`).
+- Atalhos: `Espaço` gira, `Esc` fecha modal/tela cheia. Respeita `prefers-reduced-motion`.
+
 - (planejado) Testes automatizados
 - (planejado) ESLint/Prettier
 - (planejado) CI build
+
+## [1.1.0] - App offline com armazenamento local
+### Alterado
+- Itens, probabilidade e histórico agora ficam em `%APPDATA%/Roleta de Itens/roleta-dados.json` (gravação atômica + `.bak`).
+- Histórico deixou de ficar só no localStorage e passa a ser salvo no arquivo.
+- Preload convertido para CommonJS (`preload.cjs`) e caminhos resolvidos a partir do próprio app (funciona empacotado).
+- Content-Security-Policy bloqueia qualquer requisição externa.
+- Roleta é desenhada imediatamente ao abrir (antes dependia de requestAnimationFrame).
+
+### Removido
+- Servidor Express e dependências `express`/`cors`.
+- Tentativa de SQLite (`better-sqlite3` nunca carregava em ESM) e script de rebuild nativo.
+- `.env.example` com configuração do Supabase.
+
+### Correções
+- Nomes de itens com aspas ou HTML não quebram mais a lista nem o histórico.
+- Opção `win.sign: false` inválida que quebrava o `npm run dist`.
 
 ## [1.0.0] - Estrutura Modular & Limpeza
 ### Adicionado
