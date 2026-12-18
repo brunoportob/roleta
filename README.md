@@ -18,8 +18,6 @@ App desktop para Windows que funciona **100% offline**: itens, probabilidades e 
 ![Offline](https://img.shields.io/badge/100%25-offline-3DDC97?style=flat-square)
 ![Versão](https://img.shields.io/badge/versão-1.1.0-7B61FF?style=flat-square)
 
-![Tela principal](docs/img/tela-principal.png)
-
 </div>
 
 ## Funcionalidades
