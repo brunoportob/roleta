@@ -1,8 +1,26 @@
+<div align="center">
+
 # 🎡 Roleta de Itens
 
-Roleta animada para **sorteio de brindes** e dinâmicas de equipe. É um app desktop para Windows que funciona **100% offline**: os itens, as probabilidades e o histórico ficam salvos no próprio computador.
+Roleta animada para **sorteio de brindes** e dinâmicas de equipe.<br/>
+App desktop para Windows que funciona **100% offline**: itens, probabilidades e histórico ficam salvos no próprio computador.
+
+![Electron](https://img.shields.io/badge/Electron-30-47848F?style=for-the-badge&logo=electron&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-ES_Modules-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
+![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
+![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A518-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
+
+![electron-builder](https://img.shields.io/badge/electron--builder-24-2B2E3A?style=flat-square&logo=electron&logoColor=white)
+![Web Audio API](https://img.shields.io/badge/Web_Audio_API-sons-FF6F00?style=flat-square)
+![Lucide](https://img.shields.io/badge/ícones-Lucide-F56565?style=flat-square&logo=lucide&logoColor=white)
+![Windows](https://img.shields.io/badge/plataforma-Windows-0078D6?style=flat-square&logo=windows&logoColor=white)
+![Offline](https://img.shields.io/badge/100%25-offline-3DDC97?style=flat-square)
+![Versão](https://img.shields.io/badge/versão-1.1.0-7B61FF?style=flat-square)
 
 ![Tela principal](docs/img/tela-principal.png)
+
+</div>
 
 ## Funcionalidades
 
@@ -13,15 +31,22 @@ Roleta animada para **sorteio de brindes** e dinâmicas de equipe. É um app des
 - Histórico de sorteios e modo tela cheia para projetar
 - Atalhos: `Espaço` gira a roleta, `Esc` fecha modal/tela cheia
 
+### Modo tela cheia
+
+![Tela cheia](docs/img/tela-fullscreen.png)
+
 ## Tecnologias
 
-| Tecnologia | Uso |
-|------------|-----|
-| **Electron** | App desktop (janela e leitura/gravação do arquivo de dados) |
-| **HTML, CSS e JavaScript** (sem framework) | Interface, roleta em canvas e animações |
-| **Web Audio API** | Sons do giro e do resultado, sem arquivos externos |
-| **electron-builder** | Geração do executável para Windows |
-| Fontes Outfit e Lilita One · ícones Lucide | Embutidos no app (sem internet) |
+| | Tecnologia | Uso |
+|:-:|------------|-----|
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/electron/electron-original.svg" width="32"/> | **Electron** | App desktop (janela e arquivo de dados) |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/javascript/javascript-original.svg" width="32"/> | **JavaScript** (sem framework) | Lógica da roleta, sorteio e efeitos |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/html5/html5-original.svg" width="32"/> | **HTML5 + Canvas** | Interface e desenho da roleta |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/css3/css3-original.svg" width="32"/> | **CSS3** | Visual, glassmorphism e animações |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/nodejs/nodejs-original.svg" width="32"/> | **Node.js / npm** | Ambiente de desenvolvimento |
+| 📦 | **electron-builder** | Geração do executável para Windows |
+| 🔊 | **Web Audio API** | Sons do giro e do resultado, sem arquivos externos |
+| 🔤 | **Outfit, Lilita One e Lucide** | Fontes e ícones embutidos (sem internet) |
 
 ## Como rodar
 
