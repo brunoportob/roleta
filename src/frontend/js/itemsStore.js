@@ -30,7 +30,7 @@ export class ItemsStore {
     this.items = {}; // nome -> quantidade (placeholders = 0)
   this.meta = { ...DEFAULT_META };
     this.saveTimeout = null;
-    this._lastPersistTs = 0; // marca persistências locais recentes
+    this.history = [];
   }
   loadLocal(){
     const saved = localStorage.getItem('roletaItems');
@@ -38,56 +38,74 @@ export class ItemsStore {
       try { const parsed = JSON.parse(saved); if(parsed.items) this.items = parsed.items; if(parsed.meta) this.meta = normalizeMeta(parsed.meta); } catch{}
     }
   }
+  // Electron (app desktop): lê o arquivo JSON local com itens, meta e histórico.
+  // Navegador: usa apenas o localStorage. Nenhum caminho depende de rede.
   async load(){
     if(this.env==='electron'){
       try {
-        const res = await window.electronAPI.readItems();
+        const res = await window.electronAPI.readData();
         if(res && res.ok){
-          const fileItems = res.items || {};
-          const fileIsEmpty = Object.keys(fileItems).length===0;
+          this.items = res.items || {};
           this.meta = normalizeMeta(res.meta);
-          if(fileIsEmpty){
-            // tenta recuperar do localStorage
-            const saved = localStorage.getItem('roletaItems');
-            if(saved){
-              try{ const parsed = JSON.parse(saved); if(parsed.items && Object.keys(parsed.items).length){ this.items = parsed.items; if(parsed.meta) this.meta = normalizeMeta(parsed.meta); }
-              }catch{}
-            }
-            if(Object.keys(this.items).length===0){ this.items = fileItems; } // ainda vazio
-            // persiste novamente para arquivo se recuperou algo
-            if(Object.keys(this.items).length){ this.persist(); }
-          } else {
-            this.items = fileItems;
-          }
-          return { loaded:true, source:'electron' };
+          this.history = Array.isArray(res.history) ? res.history : [];
+          this.dataFile = res.dataFile;
+          this.migrateFromLocalStorage();
+          return { loaded:true, source:'arquivo-local' };
         }
-      } catch(e){ console.warn('[STORE] falha load electron', e); }
-      this.loadLocal(); return { loaded:true, source:'local-fallback' };
-    } else {
-      // Modo web simples: tenta endpoint HTTP (se servidor rodando) senão localStorage
-      try {
-        const res = await fetch(`${window.location.origin}/api/items`);
-        if(res.ok){
-          const data = await res.json();
-          this.items = data.items||{}; this.meta = normalizeMeta(data.meta);
-          return { loaded:true, source:'http' };
-        }
-      } catch(e){ /* silencioso */ }
-      this.loadLocal(); return { loaded:true, source:'local-fallback' };
+      } catch(e){ console.warn('[STORE] falha ao ler arquivo local', e); }
+      this.env = 'web'; // sem acesso ao arquivo: segue só com localStorage
     }
+    this.loadLocal();
+    return { loaded:true, source:'localStorage' };
+  }
+  // Versões antigas gravavam no localStorage da janela. Leva esses dados para o
+  // arquivo uma única vez (se o arquivo estiver vazio) e limpa o localStorage.
+  migrateFromLocalStorage(){
+    try {
+      const raw = localStorage.getItem('roletaItems');
+      if(raw && Object.keys(this.items).length===0){
+        const parsed = JSON.parse(raw);
+        if(parsed.items && Object.keys(parsed.items).length){
+          this.items = parsed.items;
+          if(parsed.meta) this.meta = normalizeMeta(parsed.meta);
+          this.persist();
+        }
+      }
+      const rawHist = localStorage.getItem('roletaHistory');
+      if(rawHist && this.history.length===0){
+        const arr = JSON.parse(rawHist);
+        if(Array.isArray(arr) && arr.length){ this.history = arr; this.persistHistory(arr); }
+      }
+    } catch{}
+    localStorage.removeItem('roletaItems');
+    localStorage.removeItem('roletaHistory');
   }
   scheduleSave(){
     if(this.saveTimeout) clearTimeout(this.saveTimeout);
     this.saveTimeout = setTimeout(()=>this.persist(), 400);
   }
   async persist(){
+    this.saveTimeout = null;
     const payload = { items: this.items, meta: this.meta };
-    localStorage.setItem('roletaItems', JSON.stringify(payload));
     if(this.env==='electron'){
-      try { const r = await window.electronAPI.writeItems(payload); if(!r.ok) console.warn('Falha salvar (electron)', r.error); } catch(e){ console.warn(e); }
-      return;
+      try {
+        const r = await window.electronAPI.writeItems(payload);
+        if(r && r.ok) return;
+        console.warn('Falha ao salvar arquivo local', r && r.error);
+      } catch(e){ console.warn(e); }
     }
-    try { await fetch(`${window.location.origin}/api/items`, { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) }); } catch(e){ /* ignora */ }
+    try { localStorage.setItem('roletaItems', JSON.stringify(payload)); } catch{}
+  }
+  loadHistory(){
+    if(this.env==='electron') return Array.isArray(this.history) ? this.history : [];
+    try { const arr = JSON.parse(localStorage.getItem('roletaHistory')||'[]'); return Array.isArray(arr) ? arr : []; } catch{ return []; }
+  }
+  async persistHistory(history){
+    this.history = history;
+    if(this.env==='electron'){
+      try { const r = await window.electronAPI.writeHistory(history); if(r && r.ok) return; } catch(e){ console.warn(e); }
+    }
+    try { localStorage.setItem('roletaHistory', JSON.stringify(history)); } catch{}
   }
   addItem(name, qty){
     if(!name) return;

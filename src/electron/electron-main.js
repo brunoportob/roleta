@@ -1,152 +1,163 @@
-import { app, BrowserWindow, ipcMain } from 'electron';
+import { app, BrowserWindow, ipcMain, shell } from 'electron';
 import fs from 'fs';
 import path from 'path';
-// Tentativa de carregar better-sqlite3 de forma opcional.
-let Database = null;
-try {
-  // usar require para evitar que o empacotador quebre se o módulo não existir
-  // eslint-disable-next-line global-require, import/no-extraneous-dependencies
-  Database = require('better-sqlite3');
-} catch (e) {
-  console.warn('[DB] better-sqlite3 não disponível, usando fallback arquivo texto. Motivo:', e.message);
-}
+import { fileURLToPath } from 'url';
 
-// --- Persistência ---
-let db; // instancia better-sqlite3
-let DB_PATH; // caminho final
-const LEGACY_FILE = path.join(process.cwd(), 'itens.txt');
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const APP_ROOT = path.join(__dirname, '..', '..');
 
-function openDatabase(){
-  if(!Database) return; // sem sqlite disponível
-  try {
-    const userDir = app.getPath('userData');
-    DB_PATH = path.join(userDir, 'roleta.db');
-    db = new Database(DB_PATH);
-    db.pragma('journal_mode = WAL');
-    db.exec(`create table if not exists meta (
-      id integer primary key check (id=1),
-      item_chance_percent integer not null default 50
-    );`);
-    db.exec(`insert or ignore into meta(id, item_chance_percent) values (1,50);`);
-    db.exec(`create table if not exists items (
-      name text primary key,
-      quantity integer not null
-    );`);
-    console.log('[DB] aberto em', DB_PATH);
-  } catch(e){
-    console.warn('[DB] Erro iniciando sqlite, fallback arquivo. Motivo:', e.message);
-    db = null;
-  }
-}
+// ---------------------------------------------------------------------------
+// Persistência 100% local: um arquivo JSON na pasta de dados do usuário
+// (%APPDATA%/Roleta de Itens/roleta-dados.json). Sem servidor, sem internet,
+// sem módulos nativos.
+// ---------------------------------------------------------------------------
+const MAX_HISTORY = 20;
+const DEFAULT_DATA = () => ({ version: 1, meta: { itemChancePercent: 50 }, items: {}, history: [] });
+let DATA_FILE;
+let data = DEFAULT_DATA();
 
-function migrateFromLegacyIfNeeded(){
-  try {
-    if(!fs.existsSync(LEGACY_FILE)) return; // nada para migrar
-    const count = db.prepare('select count(*) as c from items').get().c;
-    if(count>0) return; // já tem dados, não migrar
-    const raw = fs.readFileSync(LEGACY_FILE,'utf-8').trim();
-    if(!raw){
-      fs.renameSync(LEGACY_FILE, LEGACY_FILE+'.bak');
-      console.log('[MIGRATION] itens.txt vazio -> renomeado para .bak');
-      return;
-    }
-    const items = {};
-    let icp = 50, probItem=100, probNone=100, legacyProb=null;
-    raw.split(/\r?\n/).forEach(line=>{
-      const t=line.trim(); if(!t) return;
-      if(t.startsWith('#itemChancePercent=')){ const v=parseInt(t.split('=')[1]); if(!isNaN(v)) icp=v; return; }
-      if(t.startsWith('#probItem=')){ const v=parseInt(t.split('=')[1]); if(!isNaN(v)) probItem=v; return; }
-      if(t.startsWith('#probNone=')){ const v=parseInt(t.split('=')[1]); if(!isNaN(v)) probNone=v; return; }
-      if(t.startsWith('#prob=')){ const v=parseInt(t.split('=')[1]); if(!isNaN(v)) legacyProb=v; return; }
-      if(!t.includes(':')) return;
-      const [n,qStr]=t.split(':'); const q=parseInt((qStr||'').trim());
-      if(n.trim()&&!isNaN(q)&&q>=0) items[n.trim()]=q;
-    });
-    if(legacyProb!==null){ icp = legacyProb; }
-    else { icp = Math.round((probItem)/(probItem+probNone)*100); }
-    const insertItem = db.prepare('insert into items(name, quantity) values (?,?)');
-    const tx = db.transaction(()=>{
-      db.prepare('update meta set item_chance_percent=? where id=1').run(icp);
-      Object.entries(items).forEach(([n,q])=>insertItem.run(n,q));
-    });
-    tx();
-    fs.renameSync(LEGACY_FILE, LEGACY_FILE+'.bak');
-    console.log('[MIGRATION] itens.txt migrado para SQLite e renomeado para .bak');
-  } catch(e){ console.warn('[MIGRATION] falhou', e); }
-}
+function clamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
 
-function readFromDb(){
-  if(!db) return { meta:{ itemChancePercent:50 }, items:{} };
-  const metaRow = db.prepare('select item_chance_percent from meta where id=1').get();
-  const rows = db.prepare('select name, quantity from items').all();
-  const items = {}; rows.forEach(r=>{ items[r.name]=r.quantity; });
-  return { meta: { itemChancePercent: metaRow?.item_chance_percent ?? 50 }, items };
-}
-
-function writeToDb(payload){
-  if(!db) throw new Error('DB não inicializado');
-  const { items: incomingItems, meta } = payload;
-  const icp = (meta && typeof meta.itemChancePercent==='number') ? Math.min(100,Math.max(0,meta.itemChancePercent)) : 50;
-  const getExisting = db.prepare('select name from items');
-  const delStmt = db.prepare('delete from items where name=?');
-  const upsertStmt = db.prepare('insert into items(name, quantity) values (?,?) on conflict(name) do update set quantity=excluded.quantity');
-  const tx = db.transaction(()=>{
-    db.prepare('update meta set item_chance_percent=? where id=1').run(icp);
-    const existing = new Set(getExisting.all().map(r=>r.name));
-    const incomingSet = new Set(Object.keys(incomingItems));
-    // remove ausentes
-    existing.forEach(name=>{ if(!incomingSet.has(name)) delStmt.run(name); });
-    // upsert
-    Object.entries(incomingItems).forEach(([n,q])=>{ if(typeof q==='number' && q>=0 && n.trim()) upsertStmt.run(n,q); });
+function sanitizeItems(obj) {
+  const out = {};
+  Object.entries(obj || {}).forEach(([name, q]) => {
+    const n = String(name).trim();
+    const qty = parseInt(q, 10);
+    if (n && !isNaN(qty) && qty >= 0) out[n] = qty;
   });
-  tx();
+  return out;
 }
 
+function sanitizeMeta(m) {
+  const p = parseInt(m && m.itemChancePercent, 10);
+  return { itemChancePercent: isNaN(p) ? 50 : clamp(p, 0, 100) };
+}
+
+function sanitizeHistory(arr) {
+  if (!Array.isArray(arr)) return [];
+  return arr
+    .filter(h => h && typeof h.label === 'string')
+    .slice(0, MAX_HISTORY)
+    .map(h => ({ label: h.label, isNone: !!h.isNone, time: String(h.time || '') }));
+}
+
+// Converte o formato antigo (itens.txt) para o novo
+function parseLegacyTxt(raw) {
+  const items = {};
+  let icp = null, probItem = null, probNone = null;
+  raw.split(/\r?\n/).forEach(line => {
+    const t = line.trim();
+    if (!t) return;
+    const num = () => parseInt(t.split('=')[1], 10);
+    if (t.startsWith('#itemChancePercent=')) { if (!isNaN(num())) icp = num(); return; }
+    if (t.startsWith('#probItem=')) { if (!isNaN(num())) probItem = num(); return; }
+    if (t.startsWith('#probNone=')) { if (!isNaN(num())) probNone = num(); return; }
+    if (t.startsWith('#')) return;
+    const idx = t.lastIndexOf(':');
+    if (idx <= 0) return;
+    items[t.slice(0, idx)] = t.slice(idx + 1);
+  });
+  if (icp === null && probItem && probNone) icp = Math.round(probItem / (probItem + probNone) * 100);
+  return { meta: sanitizeMeta({ itemChancePercent: icp ?? 50 }), items: sanitizeItems(items) };
+}
+
+function writeDataFile() {
+  const tmp = DATA_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf-8');
+  if (fs.existsSync(DATA_FILE)) fs.copyFileSync(DATA_FILE, DATA_FILE + '.bak');
+  fs.renameSync(tmp, DATA_FILE); // troca atômica: nunca deixa o arquivo pela metade
+}
+
+function loadDataFile() {
+  DATA_FILE = path.join(app.getPath('userData'), 'roleta-dados.json');
+  fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
+
+  for (const file of [DATA_FILE, DATA_FILE + '.bak']) {
+    if (!fs.existsSync(file)) continue;
+    try {
+      const parsed = JSON.parse(fs.readFileSync(file, 'utf-8'));
+      data = {
+        version: 1,
+        meta: sanitizeMeta(parsed.meta),
+        items: sanitizeItems(parsed.items),
+        history: sanitizeHistory(parsed.history),
+      };
+      if (file !== DATA_FILE) { console.warn('[DADOS] arquivo principal inválido, restaurado do backup'); writeDataFile(); }
+      console.log('[DADOS] carregado de', file);
+      return;
+    } catch (e) {
+      console.warn('[DADOS] não foi possível ler', file, e.message);
+    }
+  }
+
+  // Primeira execução: importa itens.txt antigo, se existir
+  const legacyCandidates = [path.join(process.cwd(), 'itens.txt'), path.join(APP_ROOT, 'itens.txt')];
+  const legacy = legacyCandidates.find(f => fs.existsSync(f));
+  data = DEFAULT_DATA();
+  if (legacy) {
+    try {
+      Object.assign(data, parseLegacyTxt(fs.readFileSync(legacy, 'utf-8')));
+      console.log('[DADOS] itens importados de', legacy);
+    } catch (e) { console.warn('[DADOS] falha ao importar', legacy, e.message); }
+  }
+  writeDataFile();
+}
+
+// ---------------------------------------------------------------------------
+// Janela
+// ---------------------------------------------------------------------------
 async function createWindow() {
   const win = new BrowserWindow({
     width: 1200,
     height: 800,
+    autoHideMenuBar: true,
     webPreferences: {
-      preload: path.join(process.cwd(), 'src', 'electron', 'preload.js'),
+      preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
-    }
+      sandbox: true,
+    },
   });
-  await win.loadFile('index.html');
+  // O app nunca navega para fora: links externos vão para o navegador do sistema
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:/i.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file:')) e.preventDefault(); });
+  await win.loadFile(path.join(APP_ROOT, 'index.html'));
 }
 
 app.whenReady().then(() => {
-  try { openDatabase(); migrateFromLegacyIfNeeded(); } catch(e){ console.warn('[DB] fallback arquivo. Erro abrir SQLite:', e.message); }
+  try { loadDataFile(); } catch (e) { console.error('[DADOS] erro ao iniciar armazenamento', e); }
   createWindow();
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
-  });
+  app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit();
-});
+app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 
-ipcMain.handle('items:read', () => {
-  try {
-    if(db){ return { ok:true, ...readFromDb() }; }
-    // fallback legado
-    const legacy = fs.existsSync(LEGACY_FILE) ? fs.readFileSync(LEGACY_FILE,'utf-8') : '';
-    if(!legacy) return { ok:true, meta:{ itemChancePercent:50 }, items:{} };
-    // parse simples legado (reuso parcial)
-    const items = {}; let icp=50;
-    legacy.split(/\r?\n/).forEach(line=>{ const t=line.trim(); if(!t) return; if(t.startsWith('#itemChancePercent=')){ const v=parseInt(t.split('=')[1]); if(!isNaN(v)) icp=v; return; } if(t.includes(':')){ const [n,qStr]=t.split(':'); const q=parseInt((qStr||'').trim()); if(n.trim()&&!isNaN(q)&&q>=0) items[n.trim()]=q; } });
-    return { ok:true, meta:{ itemChancePercent:icp }, items };
-  } catch(e){ return { ok:false, error:e.message }; }
+// ---------------------------------------------------------------------------
+// IPC (usado por preload.cjs)
+// ---------------------------------------------------------------------------
+ipcMain.handle('data:read', () => {
+  try { return { ok: true, ...data, dataFile: DATA_FILE }; }
+  catch (e) { return { ok: false, error: e.message }; }
 });
 
 ipcMain.handle('items:write', (_evt, payload) => {
   try {
-    if(db){ writeToDb(payload); return { ok:true }; }
-    // fallback arquivo legado
-    const lines = [`#itemChancePercent=${payload.meta?.itemChancePercent ?? 50}`];
-    Object.entries(payload.items||{}).forEach(([n,q])=>{ if(typeof q==='number'&&q>=0&&n.trim()) lines.push(`${n}:${q}`); });
-    fs.writeFileSync(LEGACY_FILE, lines.join('\n'),'utf-8');
-    return { ok:true };
-  } catch(e){ return { ok:false, error:e.message }; }
+    data.items = sanitizeItems(payload && payload.items);
+    data.meta = sanitizeMeta(payload && payload.meta);
+    writeDataFile();
+    return { ok: true };
+  } catch (e) { return { ok: false, error: e.message }; }
 });
+
+ipcMain.handle('history:write', (_evt, history) => {
+  try {
+    data.history = sanitizeHistory(history);
+    writeDataFile();
+    return { ok: true };
+  } catch (e) { return { ok: false, error: e.message }; }
+});
+
+ipcMain.handle('data:open-folder', () => shell.openPath(path.dirname(DATA_FILE)));
