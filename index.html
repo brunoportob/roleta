@@ -4,63 +4,100 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Roleta de Itens</title>
-    <link rel="icon" type="image/x-icon" href="img/favicon.ico">
+    <!-- Tudo é carregado do próprio app: nenhuma requisição externa é permitida -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'">
+    <link rel="icon" type="image/png" href="./src/frontend/img/logo.png">
     <link rel="stylesheet" href="./src/frontend/css/styles.css">
 </head>
 <body>
 
+<!-- Fundo animado (blobs desfocados) -->
+<div class="bg-blobs" aria-hidden="true">
+    <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>
+</div>
+
 <div class="main-container">
-    <h1>Roleta de Itens
+    <header class="app-header">
+        <h1><span class="title-icon" data-icon="sparkles"></span>Roleta de Itens</h1>
         <div class="header-actions">
-          <button id="open-history" class="prob-config-button history-button" title="Ver histórico" aria-label="Ver histórico">🕘</button>
-          <button id="open-prob-panel" class="prob-config-button" title="Configurar probabilidade" aria-label="Configurar probabilidades">⚙️</button>
+          <button id="toggle-sound" class="icon-button" title="Som ligado" aria-label="Ligar/desligar som"><span data-icon="volume-2"></span></button>
+          <button id="open-history" class="icon-button" title="Ver histórico" aria-label="Ver histórico"><span data-icon="history"></span></button>
+          <button id="open-prob-panel" class="icon-button" title="Configurar probabilidade" aria-label="Configurar probabilidades"><span data-icon="sliders-horizontal"></span></button>
         </div>
-    </h1>
-    
-    <div class="content-grid no-history">
-        <!-- Centro - Roleta -->
+    </header>
+
+    <div class="content-grid">
+        <!-- Esquerda - Roleta -->
         <div class="wheel-section">
             <div id="wheel-container">
-                <div class="pointer"></div>
+                <div class="pointer" id="wheel-pointer">
+                    <svg viewBox="0 0 60 96" aria-hidden="true">
+                        <defs>
+                            <linearGradient id="ptrGold" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0" stop-color="#fff3b0"/><stop offset=".45" stop-color="#ffc83d"/><stop offset="1" stop-color="#c77d00"/>
+                            </linearGradient>
+                        </defs>
+                        <path d="M30 94 L6 38 A26 26 0 1 1 54 38 Z" fill="url(#ptrGold)" stroke="#7a4b00" stroke-width="2"/>
+                        <circle cx="30" cy="40" r="9" fill="#ff3d71" stroke="#fff" stroke-width="3"/>
+                    </svg>
+                </div>
                 <div id="wheel" class="wheel">
                     <svg id="wheel-svg" viewBox="0 0 500 500" preserveAspectRatio="xMidYMid meet">
+                        <defs>
+                            <radialGradient id="segShade" cx="50%" cy="50%" r="50%">
+                                <stop offset="0.25" stop-color="#000" stop-opacity="0.28"/>
+                                <stop offset="0.55" stop-color="#fff" stop-opacity="0"/>
+                                <stop offset="0.92" stop-color="#fff" stop-opacity="0.06"/>
+                                <stop offset="1" stop-color="#000" stop-opacity="0.35"/>
+                            </radialGradient>
+                        </defs>
                         <g id="wheel-segments"></g>
                     </svg>
-                                        <div class="wheel-center">
-                                                <!-- Botão central mantém funcionalidade. A imagem (logo) é opcional -->
-                                                <button id="expand-wheel" class="center-expand-btn" title="Expandir / Fechar">
-                                                    <img id="center-logo" src="./src/frontend/img/logo.png" alt="logo" style="display:none;" />
-                                                    <span class="center-icon">⛶</span>
-                                                </button>
-                                        </div>
+                    <div class="wheel-center">
+                        <!-- Botão central: fora do fullscreen expande; dentro gira. A imagem (logo) é opcional -->
+                        <button id="expand-wheel" class="center-expand-btn" title="Expandir / Fechar">
+                            <img id="center-logo" src="./src/frontend/img/logo.png" alt="logo" style="display:none;" />
+                            <span class="center-icon" data-icon="maximize-2"></span>
+                        </button>
+                    </div>
                 </div>
+                <!-- Aro fixo com lâmpadas (não gira) -->
+                <svg id="wheel-rim" class="wheel-rim" viewBox="0 0 500 500" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="rimGold" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0" stop-color="#fff1a8"/><stop offset=".3" stop-color="#f7b733"/>
+                            <stop offset=".6" stop-color="#b8740a"/><stop offset="1" stop-color="#ffd86b"/>
+                        </linearGradient>
+                    </defs>
+                    <circle cx="250" cy="250" r="230" fill="none" stroke="url(#rimGold)" stroke-width="34"/>
+                    <circle cx="250" cy="250" r="247" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="2"/>
+                    <circle cx="250" cy="250" r="213" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="2"/>
+                    <g id="rim-bulbs"></g>
+                </svg>
             </div>
-                        <!-- Overlay sem itens removido: agora usamos apenas mensagem textual na lista -->
-            
-            <button id="spin-button" class="spin-button" disabled>GIRAR ROLETA</button>
-            
-            <!-- finished-message removido: estado final agora usa overlay -->
+
+            <button id="spin-button" class="spin-button" disabled><span data-icon="rotate-cw"></span>GIRAR ROLETA</button>
+            <p class="spin-hint">ou pressione <kbd>Espaço</kbd></p>
         </div>
-        
-    <!-- Lado direito - Edição de itens -->
+
+        <!-- Direita - Edição de itens -->
         <div class="items-section">
             <div class="items-edit-section">
-                <h3>Gerenciar Itens:</h3>
-                <div class="placeholder-controls">
-                    <button id="add-placeholder" class="placeholder-add-btn" title="Adicionar placeholder 'Não foi dessa vez'" aria-label="Adicionar placeholder"><span id="placeholder-add-label">Não foi dessa vez (+)</span></button>
+                <div class="items-header">
+                    <h3><span data-icon="gift"></span>Itens</h3>
+                    <span id="items-stats" class="stats-chip"></span>
                 </div>
-                
+
                 <div class="add-item-inline">
-                    <input type="text" id="new-item-name" placeholder="Nome do item">
+                    <input type="text" id="new-item-name" placeholder="Nome do prêmio" autocomplete="off">
                     <input type="number" id="new-item-quantity" placeholder="Qtd." min="1">
-                    <button id="add-item-inline" class="add-button">+ Adicionar</button>
+                    <button id="add-item-inline" class="add-button"><span data-icon="plus"></span>Adicionar</button>
                 </div>
-                
+                <div class="placeholder-controls">
+                    <button id="add-placeholder" class="placeholder-add-btn" title="Adicionar segmento 'Não foi dessa vez'" aria-label="Adicionar placeholder"><span data-icon="cloud-rain"></span><span id="placeholder-add-label">Não foi dessa vez (+)</span></button>
+                </div>
+
                 <div id="items-edit-list"></div>
-                
-                <div class="action-buttons" style="display: none;">
-                    <button id="create-wheel" class="create-button">Atualizar Roleta</button>
-                </div>
             </div>
         </div>
     </div>
@@ -69,7 +106,7 @@
 <!-- Overlay de roleta expandida -->
 <div id="wheel-full-overlay" class="wheel-full-overlay" style="display:none;">
   <div class="wheel-full-inner">
-      <button id="close-full" class="close-full">✕</button>
+      <button id="close-full" class="close-full icon-button" aria-label="Fechar"><span data-icon="x"></span></button>
       <div class="full-wheel-wrapper">
           <!-- Clonado dinamicamente -->
           <div id="full-wheel-slot"></div>
@@ -79,35 +116,49 @@
   </div>
 </div>
 
-<!-- Canvas/Efeito confetes/nuvem -->
-<div id="fx-confetti" class="fx-confetti" style="pointer-events:none; display:none;"></div>
-<div id="fx-cloud" class="fx-cloud" style="pointer-events:none; display:none;"></div>
+<!-- Camada de partículas (confete / chuva) -->
+<canvas id="fx-canvas" class="fx-canvas"></canvas>
+
+<!-- Resultado -->
+<div id="result-overlay" class="result-overlay" style="display:none;">
+    <div class="result-card" role="dialog" aria-live="assertive">
+        <div class="result-glow"></div>
+        <div class="result-icon" id="result-icon"></div>
+        <p class="result-kicker" id="result-kicker">Você ganhou</p>
+        <h2 class="result-name" id="result-name"></h2>
+        <p class="result-sub" id="result-sub"></p>
+        <div class="result-actions">
+            <button id="result-close" class="ghost-button">Fechar</button>
+            <button id="result-again" class="spin-button small"><span data-icon="rotate-cw"></span>Girar de novo</button>
+        </div>
+    </div>
+</div>
 
 <!-- Painel de configuração de probabilidade -->
-<div id="prob-overlay" class="prob-overlay" style="display:none;">
-    <div class="prob-panel">
-        <h2>Probabilidades</h2>
+<div id="prob-overlay" class="prob-overlay modal-overlay" style="display:none;">
+    <div class="prob-panel glass-panel">
+        <h2><span data-icon="sliders-horizontal"></span>Probabilidades</h2>
         <div class="prob-row">
-          <label style="display:block; font-weight:600; margin-bottom:6px;">Distribuição de Probabilidade</label>
-          <input type="range" id="prob-item-range" min="0" max="100" value="50" step="1" style="width:100%;">
-          <div style="display:flex; justify-content:space-between; font-size:13px; margin-top:4px;">
-            <span><strong>Itens</strong>: <span id="prob-item-display">50</span>%</span>
-            <span><strong>Nenhum item</strong>: <span id="prob-none-display">50</span>%</span>
+          <div class="prob-bar"><div class="prob-bar-item" id="prob-bar-item"></div></div>
+          <input type="range" id="prob-item-range" min="0" max="100" value="50" step="1">
+          <div class="prob-legend">
+            <span><i class="dot dot-item"></i>Itens <strong><span id="prob-item-display">50</span>%</strong></span>
+            <span><i class="dot dot-none"></i>Nenhum item <strong><span id="prob-none-display">50</span>%</strong></span>
           </div>
         </div>
         <p class="small-note">A barra divide a probabilidade total entre itens reais e placeholders. Dentro de cada grupo os segmentos têm chance igual. Se não houver itens (ou placeholders), 100% vai para o grupo existente.</p>
-        <button id="close-prob" class="create-button">Salvar / Fechar</button>
+        <div class="panel-actions"><button id="close-prob" class="primary-button"><span data-icon="check"></span>Salvar</button></div>
     </div>
 </div>
 
 <!-- Overlay de histórico -->
-<div id="history-overlay" class="history-overlay" style="display:none;">
-    <div class="history-panel">
-        <h2>Histórico</h2>
+<div id="history-overlay" class="history-overlay modal-overlay" style="display:none;">
+    <div class="history-panel glass-panel">
+        <h2><span data-icon="history"></span>Histórico</h2>
         <ul id="history-list" class="history-list"></ul>
         <div class="history-actions">
-            <button id="history-clear" class="create-button danger">Limpar histórico</button>
-            <button id="history-close" class="create-button">Fechar</button>
+            <button id="history-clear" class="ghost-button danger"><span data-icon="trash-2"></span>Limpar</button>
+            <button id="history-close" class="primary-button">Fechar</button>
         </div>
     </div>
 </div>
