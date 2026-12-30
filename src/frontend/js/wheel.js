@@ -67,7 +67,7 @@ export class Wheel {
 
       // Texto ao longo do raio, encostado na borda; nomes longos diminuem para não invadir o centro
       const label=labelOf(n), x=cx+r-18;
-      const text=svg('text', { x, y:cy, class:'wheel-text', fill:none?'#c6d5e0':inkFor(cor), 'font-size':Math.min(base, 160/(label.length*0.56)), transform:`rotate(${(i+.5)*angle-90} ${cx} ${cy})` });
+      const text=svg('text', { x, y:cy, class:'wheel-text', fill:none?'#c6d5e0':inkFor(cor), 'font-size':Math.min(base, 160/(label.length*0.56)), transform:`rotate(${angle===360 ? -90 : (i+.5)*angle-90} ${cx} ${cy})` });
       text.textContent = label;
       labels.push(text);
     });
