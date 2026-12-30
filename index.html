@@ -4,8 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Roleta de Itens</title>
-    <!-- Tudo é carregado do próprio app: nenhuma requisição externa é permitida -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'">
+    <meta name="description" content="Roleta animada para sorteio de brindes e dinâmicas de equipe. Use no navegador ou baixe para Windows.">
+    <!-- Tudo vem do próprio app. O único endereço externo é o Supabase, usado pela conta na versão web;
+         no app de Windows, electron-main.js bloqueia qualquer acesso à internet -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://jwegvpwltsvrldzfhrwh.supabase.co">
     <link rel="icon" type="image/png" href="./src/frontend/img/logo.png">
     <link rel="stylesheet" href="./src/frontend/css/styles.css">
 </head>
@@ -20,6 +22,8 @@
     <header class="app-header">
         <h1><span class="title-icon" data-icon="sparkles"></span>Roleta de Itens</h1>
         <div class="header-actions">
+          <a href="./baixar.html" class="icon-button com-texto so-web" title="Usar sem internet" hidden><span data-icon="download"></span><span class="rotulo">Baixar para Windows</span></a>
+          <button id="open-conta" class="icon-button so-web" title="Entrar" aria-label="Conta" hidden><span data-icon="user"></span></button>
           <button id="toggle-sound" class="icon-button" title="Som ligado" aria-label="Ligar/desligar som"><span data-icon="volume-2"></span></button>
           <button id="open-history" class="icon-button" title="Ver histórico" aria-label="Ver histórico"><span data-icon="history"></span></button>
           <button id="open-prob-panel" class="icon-button" title="Configurar probabilidade" aria-label="Configurar probabilidades"><span data-icon="sliders-horizontal"></span></button>
@@ -89,7 +93,7 @@
                 </div>
 
                 <div class="add-item-inline">
-                    <input type="text" id="new-item-name" placeholder="Nome do prêmio" autocomplete="off">
+                    <input type="text" id="new-item-name" maxlength="100" placeholder="Nome do prêmio" autocomplete="off">
                     <input type="number" id="new-item-quantity" placeholder="Qtd." min="1">
                     <button id="add-item-inline" class="add-button"><span data-icon="plus"></span>Adicionar</button>
                 </div>
@@ -98,6 +102,7 @@
                 </div>
 
                 <div id="items-edit-list"></div>
+                <p id="save-status" class="save-status" role="status"></p>
             </div>
         </div>
     </div>
@@ -159,6 +164,31 @@
         <div class="history-actions">
             <button id="history-clear" class="ghost-button danger"><span data-icon="trash-2"></span>Limpar</button>
             <button id="history-close" class="primary-button">Fechar</button>
+        </div>
+    </div>
+</div>
+
+<!-- Conta (só na versão web) -->
+<div id="conta-overlay" class="modal-overlay" style="display:none;">
+    <div class="glass-panel">
+        <h2><span data-icon="user"></span>Sua conta</h2>
+        <form id="conta-form" class="conta-form">
+            <p class="small-note">Sem entrar, os itens ficam só neste navegador. Com a conta, eles aparecem em qualquer computador.</p>
+            <label>E-mail<input type="email" id="conta-email" autocomplete="username" required></label>
+            <label>Senha<input type="password" id="conta-senha" autocomplete="current-password" required></label>
+            <p id="conta-erro" class="conta-erro" role="alert"></p>
+            <div class="panel-actions">
+                <button type="button" class="ghost-button conta-fechar">Agora não</button>
+                <button id="conta-entrar" class="primary-button">Entrar</button>
+            </div>
+        </form>
+        <div id="conta-dentro" class="conta-form" hidden>
+            <p>Você entrou como <strong id="conta-email-atual"></strong>.</p>
+            <p class="small-note">Itens, chances e histórico ficam salvos na sua conta.</p>
+            <div class="panel-actions">
+                <button type="button" id="conta-sair" class="ghost-button danger">Sair</button>
+                <button type="button" class="primary-button conta-fechar">Fechar</button>
+            </div>
         </div>
     </div>
 </div>

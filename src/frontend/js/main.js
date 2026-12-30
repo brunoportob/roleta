@@ -21,12 +21,15 @@ function clamp(v,min,max){ return Math.min(max, Math.max(min,v)); }
 const isPlaceholder = n => n.startsWith('Nenhum item');
 
 // ---------- Boot ------------
+store.onStatus = (texto, erro=false)=>{ const el=$('#save-status'); if(el){ el.textContent=texto; el.classList.toggle('erro', erro); } };
+
 (async function init(){
   await store.load();
   loadHistory();
   hydrateIcons();
   cacheDom();
   bindBaseEvents();
+  if(ENV==='web') bindConta();
   bindWheelFx();
   updateSoundButton();
   updateInterface();
@@ -47,6 +50,45 @@ function cacheDom(){
     if(logoImg.complete && logoImg.naturalWidth) showLogo();
     else logoImg.addEventListener('load', showLogo, { once:true });
   }
+}
+
+// ---------- Só na versão web: conta e download ---------
+function bindConta(){
+  document.querySelectorAll('.so-web').forEach(el=>{ el.hidden=false; });
+  const ov=$('#conta-overlay'), form=$('#conta-form'), erro=$('#conta-erro'), botao=$('#conta-entrar');
+  const pintar = ()=>{
+    const s = store.env==='nuvem' ? store.nuvem.sessao() : null;
+    form.hidden = !!s; $('#conta-dentro').hidden = !s;
+    $('#conta-email-atual').textContent = s?.email ?? '';
+    $('#open-conta').title = s ? 'Sua conta' : 'Entrar';
+    $('#open-conta').classList.toggle('ligado', !!s);
+  };
+  const redesenhar = ()=>{ loadHistory(); updateInterface(); if(historyPanelOpen()) renderHistoryPanel(); pintar(); };
+  const fechar = ()=>{ ov.style.display='none'; };
+  $('#open-conta').addEventListener('click', ()=>{ if(wheel.wheelSpinning) return; erro.textContent=''; pintar(); ov.style.display='flex'; if(!form.hidden) $('#conta-email').focus(); });
+  document.querySelectorAll('.conta-fechar').forEach(b=>b.addEventListener('click', fechar));
+  form.addEventListener('submit', async e=>{
+    e.preventDefault();
+    if(botao.disabled) return;
+    erro.textContent=''; botao.disabled=true;
+    try {
+      await store.entrar($('#conta-email').value.trim(), $('#conta-senha').value);
+      $('#conta-senha').value='';
+      fechar(); redesenhar();
+    } catch(err){ erro.textContent = err.message; }
+    botao.disabled=false;
+  });
+  $('#conta-sair').addEventListener('click', async()=>{
+    if(store.pendente && !confirm('As últimas mudanças ainda não foram salvas. Sair mesmo assim?')) return;
+    await store.sair(); fechar(); redesenhar();
+  });
+  // Ao voltar para a aba, traz o que mudou em outro aparelho; ao voltar a internet, grava o que faltou
+  document.addEventListener('visibilitychange', async()=>{
+    if(document.hidden || wheel.wheelSpinning) return;
+    try { if(await store.atualizar() && !wheel.wheelSpinning) redesenhar(); } catch{}
+  });
+  window.addEventListener('online', ()=>{ if(store.env==='nuvem' && store.pendente) store.persist(); });
+  pintar();
 }
 
 // ---------- Efeitos da roleta ---------
@@ -221,7 +263,7 @@ function createItemsEditList(){
       div.querySelector('[data-act="del"]').onclick=()=>removeRow(div, name);
     } else {
       div.innerHTML=`<span class="seg-dot"></span>
-        <input type="text" class="item-name-edit" value="${escapeHtml(name)}" title="Clique para renomear">
+        <input type="text" class="item-name-edit" maxlength="100" value="${escapeHtml(name)}" title="Clique para renomear">
         <div class="stepper">
           <button data-act="dec" title="Diminuir">${icon('minus',14)}</button>
           <input type="number" class="item-quantity-edit" value="${qty}" min="0">

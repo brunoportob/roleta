@@ -239,7 +239,7 @@ kbd { font-family:inherit; font-size:11px; padding:2px 7px; border-radius:6px; b
 	border-radius: var(--radius);
 	background: var(--glass); border:1px solid var(--glass-border);
 }
-input[type="text"], input[type="number"] {
+input[type="text"], input[type="number"], input[type="email"], input[type="password"] {
 	background: rgba(0,0,0,.25); color:var(--text);
 	border:1px solid var(--glass-border); border-radius:12px;
 	padding:11px 14px; font-size:15px; outline:none;
@@ -317,6 +317,19 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .empty-state p { margin:12px 0 4px; font-weight:700; color: var(--text); }
 .empty-state span { font-size:13px; }
 @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+
+/* ---------- Versão web: conta, download e situação da gravação ---------- */
+[hidden] { display:none !important; }
+a.icon-button { text-decoration:none; }
+.icon-button.com-texto { width:auto; padding:0 14px; gap:8px; font-size:14px; font-weight:600; white-space:nowrap; }
+.icon-button.ligado { color: var(--green); }
+.save-status { margin:12px 2px 0; font-size:12.5px; color: var(--muted); }
+.save-status.erro, .conta-erro { color:#ff8fa3; }
+.conta-form { display:flex; flex-direction:column; gap:14px; }
+.conta-form p { margin:0; overflow-wrap:anywhere; }
+.conta-form label { display:flex; flex-direction:column; gap:6px; font-size:13px; font-weight:600; }
+.conta-erro { font-size:13px; }
+.conta-erro:empty { display:none; }
 
 /* ---------- Modais (glass) ---------- */
 .modal-overlay, .result-overlay {
@@ -449,3 +462,40 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 @media (prefers-reduced-motion: reduce){
 	.blob, .app-header h1, .title-icon, .spin-button::after, #wheel-container::before, .result-glow, .wheel-full-overlay::before { animation:none !important; }
 }
+@media (max-width:640px){
+	body { padding:10px; }
+	.app-header { flex-wrap:wrap; gap:10px; padding:12px 14px; }
+	.app-header h1 { font-size:22px; }
+	.header-actions { gap:6px; }
+	.icon-button.com-texto { width:42px; padding:0; justify-content:center; }
+	.icon-button.com-texto .rotulo { display:none; }
+	.content-grid > * { min-width:0; }
+	.wheel-section { padding:16px 10px; }
+	.items-section { padding:16px 12px; }
+	#wheel-container { width:min(76vw, 400px); height:min(76vw, 400px); }
+	.wheel-center { width:72px; height:72px; }
+	.add-item-inline { flex-wrap:wrap; }
+	.add-item-inline input:first-child { flex-basis:100%; }
+	.spin-hint { display:none; }
+	.glass-panel { width:calc(100vw - 32px); }
+}
+
+/* ---------- Página "Baixar para Windows" ---------- */
+body.pagina-baixar { overflow:auto; align-items:flex-start; }
+.baixar { position:relative; z-index:1; width:100%; max-width:760px; padding:20px 0 48px; }
+.baixar .voltar { color:var(--muted); font-size:14px; text-decoration:none; }
+.baixar .voltar:hover { color:var(--text); }
+.baixar h1 { margin:22px 0 10px; font-family:var(--display); font-weight:400; font-size:clamp(32px, 6vw, 46px); line-height:1.1; text-wrap:balance; }
+.baixar .resumo { margin:0 0 24px; font-size:18px; line-height:1.55; color:#d5d2ee; max-width:58ch; }
+.baixar .spin-button { display:inline-flex; text-decoration:none; }
+.baixar .detalhe { margin:16px 0 0; font-size:13px; color:var(--muted); }
+.baixar h2 { margin:44px 0 14px; font-family:var(--display); font-weight:400; font-size:24px; }
+.baixar ol { margin:0; padding-left:22px; display:grid; gap:14px; line-height:1.55; max-width:62ch; }
+.baixar ol li::marker { color:var(--accent); font-weight:700; }
+.baixar .tabela { overflow-x:auto; border:1px solid var(--glass-border); border-radius:var(--radius); background:var(--glass); }
+.baixar table { width:100%; border-collapse:collapse; font-size:15px; line-height:1.45; }
+.baixar th, .baixar td { padding:13px 16px; text-align:left; vertical-align:top; }
+.baixar tr + tr > *, .baixar tbody tr > * { border-top:1px solid var(--glass-border); }
+.baixar tbody th { font-weight:600; color:var(--muted); }
+.baixar .aviso { margin:18px 0 0; line-height:1.55; color:#d5d2ee; max-width:62ch; }
+.baixar code { font-size:.92em; overflow-wrap:anywhere; }

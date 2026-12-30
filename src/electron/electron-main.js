@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, session, shell } from 'electron';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -128,6 +128,11 @@ async function createWindow() {
 }
 
 app.whenReady().then(() => {
+  // Offline de verdade: nada nesta versão acessa a internet
+  session.defaultSession.webRequest.onBeforeRequest(
+    { urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] },
+    (_pedido, responder) => responder({ cancel: true }),
+  );
   try { loadDataFile(); } catch (e) { console.error('[DADOS] erro ao iniciar armazenamento', e); }
   createWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });

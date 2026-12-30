@@ -2,6 +2,17 @@
 
 Todas as mudanças notáveis deste projeto.
 
+## [1.2.0] - 2026-12-29
+### Adicionado
+- Versão web: funciona sem entrar (dados no navegador) ou com conta (dados no Supabase, schema `roleta`).
+- Página "Baixar para Windows", que explica o uso sem internet, e botão para ela na versão web.
+- Aviso de onde os itens foram salvos e de gravação que falhou.
+- Tela adaptada para celular.
+- Geração do `.exe` portátil pelo GitHub Actions a cada tag `v*`.
+
+### Alterado
+- No app de Windows, o bloqueio de internet passou da página para o Electron.
+
 ## [Unreleased]
 ### Novo visual e efeitos
 - Tema escuro "game show" com glassmorphism, fundo com blobs animados e gradientes (paletas estilo Coolors/uiGradients).
