@@ -1,6 +1,6 @@
 {
   "name": "roleta-sorteio",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Roleta de itens para sorteios: site com conta e app offline para Windows",
   "main": "src/electron/electron-main.js",
   "type": "module",

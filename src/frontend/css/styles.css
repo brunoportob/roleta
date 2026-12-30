@@ -281,6 +281,10 @@ body.pagina-baixar { overflow:auto; }
 .baixar h2 { margin:52px 0 16px; font-weight:600; font-size:24px; letter-spacing:-.01em; }
 .baixar ol { margin:0; padding-left:22px; display:grid; gap:14px; line-height:1.55; max-width:62ch; }
 .baixar ol li::marker { color:var(--accent); font-weight:600; }
+.baixar .detalhe a { color:var(--text); }
+.baixar .notas h3 { margin:20px 0 8px; font-weight:600; font-size:16px; }
+.baixar .notas ul { margin:0; padding-left:22px; display:grid; gap:8px; line-height:1.55; max-width:62ch; }
+.baixar .notas li::marker { color:var(--accent); }
 .baixar .tabela { overflow-x:auto; }
 .baixar table { width:100%; border-collapse:collapse; font-size:15px; line-height:1.45; }
 .baixar th, .baixar td { padding:13px 24px 13px 0; text-align:left; vertical-align:top; }

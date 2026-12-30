@@ -2,11 +2,14 @@
 
 Todas as mudanças notáveis deste projeto.
 
-## [Não lançado]
+## [1.3.0] - 2026-12-30
+### Adicionado
+- Notas de cada versão na página de download e no GitHub.
+
 ### Alterado
-- Visual refeito direto na página: sem moldura, aro dourado, lâmpadas nem fundo animado. A roleta ficou maior e as cores ficam nela.
-- O resultado do sorteio aparece na cor do segmento sorteado.
-- Só a fonte Outfit; a Lilita One saiu.
+- Visual novo: a roleta fica direto na página, maior, sem moldura, aro dourado nem fundo animado.
+- O resultado do sorteio aparece na cor do prêmio sorteado.
+- Nomes de até 24 letras aparecem inteiros na roleta.
 
 ### Corrigido
 - O último item não repete mais a cor do primeiro, que fica ao lado dele na roleta.

@@ -16,7 +16,7 @@ No navegador, com os itens salvos na sua conta, ou em um app para Windows que fu
 ![Lucide](https://img.shields.io/badge/ícones-Lucide-F56565?style=flat-square&logo=lucide&logoColor=white)
 ![Windows](https://img.shields.io/badge/plataforma-Windows-0078D6?style=flat-square&logo=windows&logoColor=white)
 ![Offline](https://img.shields.io/badge/100%25-offline-3DDC97?style=flat-square)
-![Versão](https://img.shields.io/badge/versão-1.2.0-7B61FF?style=flat-square)
+![Versão](https://img.shields.io/badge/versão-1.3.0-7B61FF?style=flat-square)
 
 </div>
 
@@ -65,7 +65,10 @@ O código da tela é o mesmo. As duas versões não trocam dados entre si, e o a
 ### Publicar
 
 - Site: a Vercel publica a `main` (`vercel.json`; nada é compilado).
-- App de Windows: `git tag v1.2.0 && git push origin v1.2.0`. O GitHub Actions gera o `.exe` e publica em *Releases*, de onde o botão do site baixa sempre a versão mais nova.
+- App de Windows, a cada versão:
+  1. Escreva a nota no `CHANGELOG.md`, em `## [1.3.0] - AAAA-MM-DD`, e mude a versão com `npm version 1.3.0 --no-git-tag-version`.
+  2. Faça o commit e o push na `main`: a página de download mostra a nota mais recente.
+  3. `git tag v1.3.0 && git push origin v1.3.0`. O GitHub Actions gera o `.exe` e publica em *Releases* com a mesma nota. Sem nota, ou com a versão diferente do `package.json`, ele para com erro.
 
 ## Como rodar
 
@@ -115,6 +118,7 @@ src/
     js/                 # main.js, wheel.js, itemsStore.js, nuvem.js (conta), fx.js, icons.js
     css/                # estilos
     fonts/ img/         # recursos embutidos
+scripts/notas.mjs       # nota da versão para o Releases
 docs/img/               # prints do README
 ```
 
