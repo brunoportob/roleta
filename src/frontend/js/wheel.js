@@ -1,10 +1,15 @@
 // Responsável pela criação e animação da roleta
 const SVG_NS = 'http://www.w3.org/2000/svg';
-// Paleta vibrante (inspirada em Coolors / Color Hunt)
-export const SEGMENT_COLORS = ['#ff5d73','#ffb627','#3ddc97','#4cc9f0','#7b61ff','#ff8c42','#f72585','#06d6a0','#4361ee','#ffd166'];
-export const PLACEHOLDER_COLOR = '#3b3f5c';
+// Cor do segmento -> cor do texto sobre ela
+const PALETTE = {
+  '#d9432b':'#fff', '#f5b53f':'#14202b', '#14806f':'#fff', '#2f74c8':'#fff', '#f28c38':'#14202b',
+  '#7d52b8':'#fff', '#7cc46a':'#14202b', '#c93a78':'#fff', '#f2d06b':'#14202b', '#4658bd':'#fff',
+};
+export const SEGMENT_COLORS = Object.keys(PALETTE);
+export const PLACEHOLDER_COLOR = '#2b4960';
+export const inkFor = cor => PALETTE[cor] ?? '#fff';
 const isPlaceholder = n => n.startsWith('Nenhum item');
-const labelOf = n => { const l = isPlaceholder(n) ? 'Não foi dessa vez' : n; return l.length>18 ? l.slice(0,18)+'…' : l; };
+const labelOf = n => { const l = isPlaceholder(n) ? 'Não foi dessa vez' : n; return l.length>24 ? l.slice(0,23)+'…' : l; };
 const easeOut = t => 1 - Math.pow(1 - t, 4);
 
 export class Wheel {
@@ -14,14 +19,9 @@ export class Wheel {
     this.currentRotation = 0; // normalizado 0..359
     this.visualRotation = 0; // acumulado
     this.duration = 6000;
-    // textMode:
-    //  - 'radial': texto alinhado ao raio (com flip para não ficar de cabeça para baixo)
-    //  - 'radial-uniform': texto alinhado ao raio SEM flip (todas apontam mesma direção)
-    //  - 'upright': texto horizontal (sem rotação)
-    this.textMode = 'radial-uniform';
     this.onTick = null;      // chamado a cada divisória que passa pelo ponteiro
     this.onSpinStart = null;
-    this.r = 212;            // raio dos segmentos (o aro dourado ocupa o resto)
+    this.r = 249;            // raio dos segmentos (quase todo o viewBox de 500)
   }
   getOrderedNames(){
     const { items } = this.store;
@@ -33,70 +33,44 @@ export class Wheel {
   // Cor do segmento de um item (usada também na lista lateral)
   colorFor(name){
     if(isPlaceholder(name)) return PLACEHOLDER_COLOR;
-    const i = this.getOrderedNames().indexOf(name);
-    return SEGMENT_COLORS[(i<0?0:i) % SEGMENT_COLORS.length];
-  }
-  // Lâmpadas do aro (estáticas, piscam via CSS)
-  renderRim(count = 24){
-    const g = document.getElementById('rim-bulbs'); if(!g || g.childElementCount) return;
-    for(let i=0;i<count;i++){
-      const a = (i/count)*Math.PI*2;
-      const c = document.createElementNS(SVG_NS,'circle');
-      c.setAttribute('cx', 250 + 230*Math.cos(a)); c.setAttribute('cy', 250 + 230*Math.sin(a)); c.setAttribute('r', 6);
-      c.setAttribute('class', 'bulb ' + (i%2 ? 'odd' : 'even'));
-      c.style.setProperty('--i', i);
-      g.appendChild(c);
-    }
+    const real = this.getOrderedNames().filter(n=>!isPlaceholder(n));
+    const i = Math.max(0, real.indexOf(name)), total = SEGMENT_COLORS.length;
+    // A roleta é circular: evita que o último item repita a cor do primeiro
+    if(i>0 && i===real.length-1 && i%total===0) return SEGMENT_COLORS[total/2];
+    return SEGMENT_COLORS[i % total];
   }
   render(){
-    this.renderRim();
     const cont=document.getElementById('wheel-segments'); if(!cont) return; cont.innerHTML='';
-    const names=this.getOrderedNames(); if(!names.length) return;
-    const angle=360/names.length; const r=this.r, cx=250, cy=250;
-    const fs = names.length>32?11: names.length>24?12: names.length>18?13: names.length>14?14: names.length>8?16:18;
-
-    const shade = ()=>{ const s=document.createElementNS(SVG_NS,'circle'); s.setAttribute('cx',cx); s.setAttribute('cy',cy); s.setAttribute('r',r); s.setAttribute('fill','url(#segShade)'); s.setAttribute('class','seg-shade'); return s; };
-
-    // Caso especial: apenas 1 item real e nenhum placeholder => roda inteira com a cor do item
-    if(names.length===1 && !isPlaceholder(names[0])){
-      const c=document.createElementNS(SVG_NS,'circle');
-      c.setAttribute('cx',cx); c.setAttribute('cy',cy); c.setAttribute('r',r);
-      c.setAttribute('fill', SEGMENT_COLORS[0]); c.setAttribute('class','segment'); c.dataset.segIndex=0;
-      cont.appendChild(c); cont.appendChild(shade());
-      const text=document.createElementNS(SVG_NS,'text');
-      text.setAttribute('x', cx); text.setAttribute('y', cy-90); text.setAttribute('class','wheel-text'); text.setAttribute('font-size', 22);
-      text.textContent = labelOf(names[0]);
-      cont.appendChild(text);
+    const names=this.getOrderedNames(), r=this.r, cx=250, cy=250;
+    const svg = (tag, attrs)=>{ const e=document.createElementNS(SVG_NS, tag); for(const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+    const slice = (i, angle)=>{
+      if(angle===360) return svg('circle', { cx, cy, r });
+      const start=(i*angle-90)*Math.PI/180, end=((i+1)*angle-90)*Math.PI/180;
+      return svg('path', { d:`M ${cx} ${cy} L ${cx+r*Math.cos(start)} ${cy+r*Math.sin(start)} A ${r} ${r} 0 ${angle>180?1:0} 1 ${cx+r*Math.cos(end)} ${cy+r*Math.sin(end)} Z` });
+    };
+    // Sem itens: roleta neutra, só para mostrar o lugar dela
+    if(!names.length){
+      for(let i=0;i<8;i++){ const g=slice(i,45); g.setAttribute('class', 'segment ghost'+(i%2?' alt':'')); cont.appendChild(g); }
       return;
     }
+    const angle=360/names.length;
+    const base = names.length>32?12: names.length>24?14: names.length>18?16: names.length>12?18: names.length>8?20:23;
     const labels = [];
     names.forEach((n,i)=>{
-      const start=(i*angle-90)*Math.PI/180, end=((i+1)*angle-90)*Math.PI/180, mid=(start+end)/2;
-      const x1=cx+r*Math.cos(start), y1=cy+r*Math.sin(start), x2=cx+r*Math.cos(end), y2=cy+r*Math.sin(end);
-      const path=document.createElementNS(SVG_NS,'path');
-      path.setAttribute('d',`M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${angle>180?1:0} 1 ${x2} ${y2} Z`);
-      path.setAttribute('fill', isPlaceholder(n)? PLACEHOLDER_COLOR : SEGMENT_COLORS[i%SEGMENT_COLORS.length]);
-      path.setAttribute('class', 'segment' + (isPlaceholder(n)?' placeholder':'') + ((this.store.items[n]||0)<=0 && !isPlaceholder(n) ? ' depleted':''));
-      path.dataset.segIndex=i;
-      const title=document.createElementNS(SVG_NS,'title'); title.textContent = isPlaceholder(n)?'Não foi dessa vez':`${n} — ${this.store.items[n]} restante(s)`; path.appendChild(title);
-      cont.appendChild(path);
+      const none=isPlaceholder(n), cor=this.colorFor(n);
+      const seg=slice(i, angle);
+      seg.setAttribute('fill', cor);
+      seg.setAttribute('class', 'segment' + (none?' placeholder':'') + ((this.store.items[n]||0)<=0 && !none ? ' depleted':''));
+      seg.dataset.segIndex=i;
+      const title=svg('title', {}); title.textContent = none?'Não foi dessa vez':`${n}: ${this.store.items[n]} restante(s)`; seg.appendChild(title);
+      cont.appendChild(seg);
 
-      // Pino na divisória
-      const peg=document.createElementNS(SVG_NS,'circle');
-      peg.setAttribute('cx', cx+(r-7)*Math.cos(start)); peg.setAttribute('cy', cy+(r-7)*Math.sin(start)); peg.setAttribute('r', 3.5); peg.setAttribute('class','peg');
-      labels.push(peg);
-
-      const text = document.createElementNS(SVG_NS,'text');
-      text.setAttribute('class','wheel-text'); text.setAttribute('font-size', fs);
-      text.textContent = labelOf(n);
-      let deg = (mid*180/Math.PI + 360) % 360, rad = r*0.64;
-      if(this.textMode==='radial' && deg>90 && deg<270){ deg=(deg+180)%360; rad=r*0.6; }
-      const tx = cx + rad*Math.cos(mid), ty = cy + rad*Math.sin(mid);
-      text.setAttribute('x', tx); text.setAttribute('y', ty);
-      if(this.textMode!=='upright') text.setAttribute('transform', `rotate(${deg} ${tx} ${ty})`);
+      // Texto ao longo do raio, encostado na borda; nomes longos diminuem para não invadir o centro
+      const label=labelOf(n), x=cx+r-18;
+      const text=svg('text', { x, y:cy, class:'wheel-text', fill:none?'#c6d5e0':inkFor(cor), 'font-size':Math.min(base, 160/(label.length*0.56)), transform:`rotate(${(i+.5)*angle-90} ${cx} ${cy})` });
+      text.textContent = label;
       labels.push(text);
     });
-    cont.appendChild(shade());
     labels.forEach(l=>cont.appendChild(l));
   }
   spin(onResult){

@@ -13,14 +13,9 @@
 </head>
 <body>
 
-<!-- Fundo animado (blobs desfocados) -->
-<div class="bg-blobs" aria-hidden="true">
-    <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>
-</div>
-
 <div class="main-container">
     <header class="app-header">
-        <h1><span class="title-icon" data-icon="sparkles"></span>Roleta de Itens</h1>
+        <h1>Roleta de Itens</h1>
         <div class="header-actions">
           <a href="./baixar.html" class="icon-button com-texto so-web" title="Usar sem internet" hidden><span data-icon="download"></span><span class="rotulo">Baixar para Windows</span></a>
           <button id="open-conta" class="icon-button so-web" title="Entrar" aria-label="Conta" hidden><span data-icon="user"></span></button>
@@ -35,26 +30,10 @@
         <div class="wheel-section">
             <div id="wheel-container">
                 <div class="pointer" id="wheel-pointer">
-                    <svg viewBox="0 0 60 96" aria-hidden="true">
-                        <defs>
-                            <linearGradient id="ptrGold" x1="0" y1="0" x2="1" y2="1">
-                                <stop offset="0" stop-color="#fff3b0"/><stop offset=".45" stop-color="#ffc83d"/><stop offset="1" stop-color="#c77d00"/>
-                            </linearGradient>
-                        </defs>
-                        <path d="M30 94 L6 38 A26 26 0 1 1 54 38 Z" fill="url(#ptrGold)" stroke="#7a4b00" stroke-width="2"/>
-                        <circle cx="30" cy="40" r="9" fill="#ff3d71" stroke="#fff" stroke-width="3"/>
-                    </svg>
+                    <svg viewBox="0 0 60 66" aria-hidden="true"><path d="M9 3h42a6 6 0 0 1 5.2 9L35.200 61a6 6 0 0 1-10.400 0L3.800 12A6 6 0 0 1 9 3Z" fill="#fff"/></svg>
                 </div>
                 <div id="wheel" class="wheel">
                     <svg id="wheel-svg" viewBox="0 0 500 500" preserveAspectRatio="xMidYMid meet">
-                        <defs>
-                            <radialGradient id="segShade" cx="50%" cy="50%" r="50%">
-                                <stop offset="0.25" stop-color="#000" stop-opacity="0.28"/>
-                                <stop offset="0.55" stop-color="#fff" stop-opacity="0"/>
-                                <stop offset="0.92" stop-color="#fff" stop-opacity="0.06"/>
-                                <stop offset="1" stop-color="#000" stop-opacity="0.35"/>
-                            </radialGradient>
-                        </defs>
                         <g id="wheel-segments"></g>
                     </svg>
                     <div class="wheel-center">
@@ -65,22 +44,9 @@
                         </button>
                     </div>
                 </div>
-                <!-- Aro fixo com lâmpadas (não gira) -->
-                <svg id="wheel-rim" class="wheel-rim" viewBox="0 0 500 500" aria-hidden="true">
-                    <defs>
-                        <linearGradient id="rimGold" x1="0" y1="0" x2="1" y2="1">
-                            <stop offset="0" stop-color="#fff1a8"/><stop offset=".3" stop-color="#f7b733"/>
-                            <stop offset=".6" stop-color="#b8740a"/><stop offset="1" stop-color="#ffd86b"/>
-                        </linearGradient>
-                    </defs>
-                    <circle cx="250" cy="250" r="230" fill="none" stroke="url(#rimGold)" stroke-width="34"/>
-                    <circle cx="250" cy="250" r="247" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="2"/>
-                    <circle cx="250" cy="250" r="213" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="2"/>
-                    <g id="rim-bulbs"></g>
-                </svg>
             </div>
 
-            <button id="spin-button" class="spin-button" disabled><span data-icon="rotate-cw"></span>GIRAR ROLETA</button>
+            <button id="spin-button" class="spin-button" disabled><span data-icon="rotate-cw"></span>Girar roleta</button>
             <p class="spin-hint">ou pressione <kbd>Espaço</kbd></p>
         </div>
 
@@ -88,17 +54,17 @@
         <div class="items-section">
             <div class="items-edit-section">
                 <div class="items-header">
-                    <h3><span data-icon="gift"></span>Itens</h3>
+                    <h2>Itens</h2>
                     <span id="items-stats" class="stats-chip"></span>
                 </div>
 
                 <div class="add-item-inline">
-                    <input type="text" id="new-item-name" maxlength="100" placeholder="Nome do prêmio" autocomplete="off">
-                    <input type="number" id="new-item-quantity" placeholder="Qtd." min="1">
+                    <input type="text" id="new-item-name" maxlength="100" placeholder="Nome do prêmio" aria-label="Nome do prêmio" autocomplete="off">
+                    <input type="number" id="new-item-quantity" placeholder="Qtd." aria-label="Quantidade" min="1">
                     <button id="add-item-inline" class="add-button"><span data-icon="plus"></span>Adicionar</button>
                 </div>
                 <div class="placeholder-controls">
-                    <button id="add-placeholder" class="placeholder-add-btn" title="Adicionar segmento 'Não foi dessa vez'" aria-label="Adicionar placeholder"><span data-icon="cloud-rain"></span><span id="placeholder-add-label">Não foi dessa vez (+)</span></button>
+                    <button id="add-placeholder" class="placeholder-add-btn" title="Adicionar segmento 'Não foi dessa vez'"><span data-icon="plus"></span><span id="placeholder-add-label">Adicionar “Não foi dessa vez”</span></button>
                 </div>
 
                 <div id="items-edit-list"></div>
@@ -115,7 +81,7 @@
       <div class="full-wheel-wrapper">
           <!-- Clonado dinamicamente -->
           <div id="full-wheel-slot"></div>
-          <button id="spin-button-full" class="spin-button" disabled>GIRAR ROLETA</button>
+          <button id="spin-button-full" class="spin-button" disabled>Girar roleta</button>
       </div>
       <div id="effect-container" class="effect-container"></div>
   </div>
@@ -127,7 +93,6 @@
 <!-- Resultado -->
 <div id="result-overlay" class="result-overlay" style="display:none;">
     <div class="result-card" role="dialog" aria-live="assertive">
-        <div class="result-glow"></div>
         <div class="result-icon" id="result-icon"></div>
         <p class="result-kicker" id="result-kicker">Você ganhou</p>
         <h2 class="result-name" id="result-name"></h2>
@@ -142,16 +107,15 @@
 <!-- Painel de configuração de probabilidade -->
 <div id="prob-overlay" class="prob-overlay modal-overlay" style="display:none;">
     <div class="prob-panel glass-panel">
-        <h2><span data-icon="sliders-horizontal"></span>Probabilidades</h2>
+        <h2>Probabilidades</h2>
         <div class="prob-row">
-          <div class="prob-bar"><div class="prob-bar-item" id="prob-bar-item"></div></div>
-          <input type="range" id="prob-item-range" min="0" max="100" value="50" step="1">
+          <input type="range" id="prob-item-range" aria-label="Chance de sair um item" min="0" max="100" value="50" step="1">
           <div class="prob-legend">
             <span><i class="dot dot-item"></i>Itens <strong><span id="prob-item-display">50</span>%</strong></span>
-            <span><i class="dot dot-none"></i>Nenhum item <strong><span id="prob-none-display">50</span>%</strong></span>
+            <span><i class="dot dot-none"></i>Não foi dessa vez <strong><span id="prob-none-display">50</span>%</strong></span>
           </div>
         </div>
-        <p class="small-note">A barra divide a probabilidade total entre itens reais e placeholders. Dentro de cada grupo os segmentos têm chance igual. Se não houver itens (ou placeholders), 100% vai para o grupo existente.</p>
+        <p class="small-note">Arraste para dividir a chance entre os prêmios e o “Não foi dessa vez”. Dentro de cada grupo, todos têm a mesma chance. Se só houver um dos grupos, ele fica com 100%.</p>
         <div class="panel-actions"><button id="close-prob" class="primary-button"><span data-icon="check"></span>Salvar</button></div>
     </div>
 </div>
@@ -159,7 +123,7 @@
 <!-- Overlay de histórico -->
 <div id="history-overlay" class="history-overlay modal-overlay" style="display:none;">
     <div class="history-panel glass-panel">
-        <h2><span data-icon="history"></span>Histórico</h2>
+        <h2>Histórico</h2>
         <ul id="history-list" class="history-list"></ul>
         <div class="history-actions">
             <button id="history-clear" class="ghost-button danger"><span data-icon="trash-2"></span>Limpar</button>
@@ -171,7 +135,7 @@
 <!-- Conta (só na versão web) -->
 <div id="conta-overlay" class="modal-overlay" style="display:none;">
     <div class="glass-panel">
-        <h2><span data-icon="user"></span>Sua conta</h2>
+        <h2>Sua conta</h2>
         <form id="conta-form" class="conta-form">
             <p class="small-note">Sem entrar, os itens ficam só neste navegador. Com a conta, eles aparecem em qualquer computador.</p>
             <label>E-mail<input type="email" id="conta-email" autocomplete="username" required></label>

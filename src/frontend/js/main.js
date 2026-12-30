@@ -1,5 +1,5 @@
 import { ItemsStore } from './itemsStore.js';
-import { Wheel } from './wheel.js';
+import { Wheel, inkFor } from './wheel.js';
 import { hydrateIcons, setIcon, icon } from './icons.js';
 import { confetti, rain, sound, isMuted, setMuted } from './fx.js';
 
@@ -101,7 +101,6 @@ function bindWheelFx(){
   wheel.onSpinStart = ()=>{
     sound.spinStart();
     $('#wheel-container')?.classList.add('is-spinning');
-    document.body.classList.add('spinning');
     syncSpinButtons();
   };
 }
@@ -141,7 +140,6 @@ function bindBaseEvents(){
     const val = parseInt(range.value)||0;
     $('#prob-item-display').textContent = val;
     $('#prob-none-display').textContent = (100-val);
-    $('#prob-bar-item').style.width = val+'%';
     range.style.setProperty('--val', val+'%');
   };
   range?.addEventListener('input', paintRange);
@@ -199,8 +197,8 @@ function updateInterface(){
     wheel.render(); createItemsEditList(); $('#spin-button').disabled=false;
     wc?.classList.remove('empty');
   } else {
-    $('#wheel-segments').innerHTML=''; $('#spin-button').disabled=true;
-    $('#items-edit-list').innerHTML = `<div class="empty-state">${icon('gift', 40)}<p>Nenhum item para sortear.</p><span>Adicione um prêmio acima para montar a roleta.</span></div>`;
+    wheel.render(); $('#spin-button').disabled=true;
+    $('#items-edit-list').innerHTML = `<div class="empty-state"><p>Nenhum item para sortear</p><span>Adicione um prêmio acima para montar a roleta.</span></div>`;
     wc?.classList.add('empty');
     lastRenderedNames = new Set();
   }
@@ -208,7 +206,6 @@ function updateInterface(){
   const range = $('#prob-item-range'); if(range){ range.value = pct; range.style.setProperty('--val', pct+'%'); }
   $('#prob-item-display').textContent = pct;
   $('#prob-none-display').textContent = 100 - pct;
-  $('#prob-bar-item').style.width = pct+'%';
   checkGameStatus();
   syncSpinButtons();
   updatePlaceholderButton();
@@ -231,7 +228,7 @@ function syncSpinButtons(){
 function updatePlaceholderButton(){
   const label = $('#placeholder-add-label'); if(!label) return;
   const count = Object.keys(store.items).filter(isPlaceholder).length;
-  label.textContent = count ? `Não foi dessa vez (+) · ${count}` : 'Não foi dessa vez (+)';
+  label.textContent = 'Adicionar “Não foi dessa vez”' + (count ? ` (${count})` : '');
 }
 function updateSoundButton(){
   const b = $('#toggle-sound'); if(!b) return;
@@ -312,19 +309,19 @@ function removeRow(div, name, ask){
 function handlePrizeResult(name, idx){
   const isNone = isPlaceholder(name);
   $('#wheel-container')?.classList.remove('is-spinning');
-  document.body.classList.remove('spinning');
+  const cor = wheel.colorFor(name); // antes do desconto: o último prêmio sai da roleta
   let remaining = null;
   if(isNone){ rain(); sound.lose(); shake($('#wheel-container')); }
   else if(store.items[name]>0){ store.decrement(name); remaining = store.items[name] ?? 0; confetti(); sound.win(); }
   pushHistory(isNone? 'Não foi dessa vez': name, isNone);
   updateInterface();
   highlightSegment(idx);
-  showResult(isNone, name, remaining);
+  showResult(isNone, name, remaining, cor);
 }
 
-function showResult(isNone, name, remaining){
+function showResult(isNone, name, remaining, cor){
   const ov = $('#result-overlay'); if(!ov) return;
-  ov.classList.toggle('lose', isNone); ov.classList.toggle('win', !isNone);
+  ov.style.setProperty('--seg', cor); ov.style.setProperty('--seg-ink', inkFor(cor));
   $('#result-icon').innerHTML = icon(isNone ? 'cloud-rain' : 'gift', 54);
   $('#result-kicker').textContent = isNone ? 'Que pena…' : 'Parabéns! Você ganhou';
   $('#result-name').textContent = isNone ? 'Não foi dessa vez' : name;

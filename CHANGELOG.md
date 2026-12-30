@@ -2,6 +2,15 @@
 
 Todas as mudanças notáveis deste projeto.
 
+## [Não lançado]
+### Alterado
+- Visual refeito direto na página: sem moldura, aro dourado, lâmpadas nem fundo animado. A roleta ficou maior e as cores ficam nela.
+- O resultado do sorteio aparece na cor do segmento sorteado.
+- Só a fonte Outfit; a Lilita One saiu.
+
+### Corrigido
+- O último item não repete mais a cor do primeiro, que fica ao lado dele na roleta.
+
 ## [1.2.0] - 2026-12-29
 ### Adicionado
 - Versão web: funciona sem entrar (dados no navegador) ou com conta (dados no Supabase, schema `roleta`).

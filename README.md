@@ -40,11 +40,11 @@ No navegador, com os itens salvos na sua conta, ou em um app para Windows que fu
 | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/electron/electron-original.svg" width="32"/> | **Electron** | App desktop (janela e arquivo de dados) |
 | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/javascript/javascript-original.svg" width="32"/> | **JavaScript** (sem framework) | Lógica da roleta, sorteio e efeitos |
 | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/html5/html5-original.svg" width="32"/> | **HTML5 + Canvas** | Interface e desenho da roleta |
-| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/css3/css3-original.svg" width="32"/> | **CSS3** | Visual, glassmorphism e animações |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/css3/css3-original.svg" width="32"/> | **CSS3** | Visual e animações |
 | <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/nodejs/nodejs-original.svg" width="32"/> | **Node.js / npm** | Ambiente de desenvolvimento |
 | 📦 | **electron-builder** | Geração do executável para Windows |
 | 🔊 | **Web Audio API** | Sons do giro e do resultado, sem arquivos externos |
-| 🔤 | **Outfit, Lilita One e Lucide** | Fontes e ícones embutidos (sem internet) |
+| 🔤 | **Outfit e Lucide** | Fonte e ícones embutidos (sem internet) |
 
 ## Duas versões
 
