@@ -440,7 +440,7 @@ a.icon-button { text-decoration:none; }
 @media (max-width:1320px){ .content-grid { grid-template-columns:520px 1fr; } #wheel-container { width:440px; height:440px; } }
 @media (max-width:1180px){ .content-grid { grid-template-columns:480px 1fr; } #wheel-container { width:400px; height:400px; } .wheel-center { width:96px; height:96px; } }
 @media (max-width:1080px){
-	body { overflow:auto; }
+	body { overflow:auto; align-items:flex-start; } /* centralizada, a página mais alta que a tela perderia o topo */
 	.main-container { height:auto; min-height:calc(100vh - 40px); }
 	.content-grid { grid-template-columns:1fr; overflow:visible; }
 	.wheel-section { border-right:none; border-bottom:1px solid var(--glass-border); }
